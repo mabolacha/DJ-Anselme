@@ -2,7 +2,7 @@ import { Play, Calendar, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import BookingModal from "@/components/BookingModal";
-const heroImage = "/lovable-uploads/023c9937-a136-43b4-a3d6-1f199d0dd82b.png";
+const heroImage = "/uploads/023c9937-a136-43b4-a3d6-1f199d0dd82b.png";
 
 const HeroSection = () => {
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);

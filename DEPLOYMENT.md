@@ -1,86 +1,47 @@
-# Guide de déploiement sur Hostinger
+# Guide de déploiement
 
-## Configuration GitHub Actions
+## Hébergement : Netlify
 
-Le projet est configuré pour builder automatiquement via GitHub Actions à chaque push.
+Le frontend est hébergé sur **Netlify**, connecté directement au repo GitHub (`mabolacha/dj-anselme`). Netlify build et déploie automatiquement à chaque push — pas de FTP, pas d'upload manuel.
 
-### Étapes de déploiement :
+Configuration du build (dans `netlify.toml`, déjà committé) :
+- Commande : `npm run build`
+- Dossier publié : `dist`
+- Redirection SPA (`/* → /index.html`) pour que le routing React fonctionne
 
-1. **Connecter à GitHub** (si pas déjà fait)
-   - Cliquer sur le bouton GitHub dans Lovable
-   - Autoriser et créer le repository
+### Configuration initiale (une seule fois)
 
-2. **Après chaque modification dans Lovable** :
-   - Les changements se synchronisent automatiquement sur GitHub
-   - GitHub Actions démarre un build automatique
-   - Attendez 2-3 minutes que le build se termine
+1. Sur [app.netlify.com](https://app.netlify.com), **Add new site → Import an existing project**
+2. Connecter le compte GitHub, sélectionner le repo `dj-anselme`
+3. Netlify détecte `netlify.toml` automatiquement — vérifier que build command = `npm run build` et publish directory = `dist`
+4. Déployer
+5. **Domaine personnalisé** : Site settings → Domain management → Add custom domain → `www.djanselme.com`
+   - Suivre les instructions Netlify pour pointer les enregistrements DNS du domaine (CNAME ou nameservers selon où le domaine est enregistré)
+   - Le certificat SSL (Let's Encrypt) est généré automatiquement une fois le DNS propagé
 
-3. **Télécharger le package de build** :
-   - Allez sur GitHub : `https://github.com/VOTRE-USERNAME/VOTRE-REPO/actions`
-   - Cliquez sur le dernier workflow réussi (coche verte ✓)
-   - Descendez à la section "Artifacts"
-   - Téléchargez `dist-package.zip`
+### Déploiements suivants
 
-4. **Déployer sur Hostinger** :
-   - Connectez-vous à hPanel Hostinger
-   - Allez dans "Gestionnaire de fichiers"
-   - Naviguez vers `public_html/`
-   - **Supprimez tout le contenu actuel** de `public_html/`
-   - Uploadez le fichier `dist-package.zip`
-   - Extrayez le contenu directement dans `public_html/`
-   - Le fichier `.htaccess` doit être présent (il est déjà dans le package)
+Rien à faire manuellement :
+1. Développez en local, commitez et poussez sur une branche
+2. Ouvrez une pull request vers `main` — GitHub Actions build/lint sert de garde-fou (`.github/workflows/build.yml`)
+3. Mergez vers `main` → Netlify détecte le push et redéploie automatiquement (visible sur le dashboard Netlify)
 
-5. **Configurer SSL (première fois seulement)** :
-   - Dans hPanel, allez dans "SSL"
-   - Activez le certificat SSL gratuit pour votre domaine
+Netlify garde également un historique des déploiements précédents : en cas de souci, un rollback vers une version antérieure se fait en un clic depuis le dashboard (**Deploys → [ancien déploiement] → Publish deploy**).
 
-6. **Vérifier le déploiement** :
-   - Visitez votre domaine
-   - Testez la navigation entre les pages
-   - Vérifiez que HTTPS fonctionne
+## Backend : Supabase
 
-## Structure du déploiement
-
-```
-public_html/
-├── index.html
-├── assets/
-│   ├── *.js
-│   ├── *.css
-│   └── images/
-├── .htaccess (important pour le routing React)
-└── autres fichiers...
-```
-
-## Notes importantes
-
-- ✅ Le fichier `.htaccess` gère automatiquement :
-  - Le routing React (SPA)
-  - La redirection HTTPS
-  - La compression GZIP
-  - Le cache des fichiers statiques
-
-- ✅ Votre base de données Supabase reste hébergée sur Supabase
-- ✅ Seuls les fichiers frontend sont sur Hostinger
-- ✅ Pas besoin de Node.js sur le serveur
-
-## Mises à jour futures
-
-Pour déployer une nouvelle version :
-1. Faites vos modifications dans Lovable
-2. Attendez le build GitHub Actions
-3. Téléchargez le nouveau `dist-package.zip`
-4. Remplacez les fichiers dans `public_html/`
+- Base de données PostgreSQL, authentification, storage, edge functions
+- Reste hébergé indépendamment sur Supabase (projet `mcbdsmtxzyyeitjagmjb`)
+- Les migrations SQL (`supabase/migrations/`) sont appliquées automatiquement en production par GitHub Actions à chaque push sur `main` qui en modifie
 
 ## Dépannage
 
-**Le site affiche une page blanche** :
-- Vérifiez que le fichier `.htaccess` est présent
-- Vérifiez que tous les fichiers sont extraits directement dans `public_html/` (pas dans un sous-dossier)
+**Le site affiche une page blanche ou erreur 404 sur une route** :
+- Vérifier que `netlify.toml` contient bien la règle de redirection SPA
+- Vérifier les logs de build dans le dashboard Netlify (Deploys → dernier déploiement)
 
-**Erreur 404 sur les routes** :
-- Assurez-vous que `.htaccess` est bien présent et non corrompu
+**Le déploiement Netlify ne se déclenche pas** :
+- Vérifier que l'intégration GitHub est toujours active (Site settings → Build & deploy → Continuous deployment)
 
-**Le site ne force pas HTTPS** :
-- Vérifiez que SSL est activé dans hPanel
-- Vérifiez que `.htaccess` contient les règles de redirection HTTPS
+**Les migrations Supabase échouent en CI** :
+- Vérifier les secrets GitHub `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`

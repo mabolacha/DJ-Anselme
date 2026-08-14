@@ -13,15 +13,16 @@ Site web professionnel pour DJ Anselme avec :
 
 ## 🏗️ Architecture du Site
 
-### Frontend (Hébergé sur Hostinger)
+### Frontend (Hébergé sur Netlify)
 ```
-public_html/
+dist/                       # Généré par `npm run build`, déployé par Netlify
 ├── index.html              # Point d'entrée de l'application
 ├── assets/                 # Fichiers compilés (JS, CSS, images)
-├── .htaccess              # Configuration Apache (routing, HTTPS, cache)
-├── robots.txt             # Configuration SEO pour moteurs de recherche
-├── sitemap.xml            # Plan du site pour référencement
-└── lovable-uploads/       # Images uploadées
+├── robots.txt              # Configuration SEO pour moteurs de recherche
+├── sitemap.xml             # Plan du site pour référencement
+└── uploads/                # Images statiques du site
+
+netlify.toml                # Config de build + redirection SPA (racine du projet)
 ```
 
 ### Backend (Supabase Cloud)
@@ -43,15 +44,12 @@ VITE_SUPABASE_URL="https://mcbdsmtxzyyeitjagmjb.supabase.co"
 ```
 ⚠️ **Ne jamais modifier ces valeurs** sauf si vous changez de projet Supabase
 
-### 2. `public/.htaccess`
-**Rôle** : Configuration Apache pour Hostinger
-- Force HTTPS
-- Gère le routing React (SPA)
-- Active la compression GZIP
-- Configure le cache des fichiers statiques
-- Sécurise les fichiers sensibles
+### 2. `netlify.toml`
+**Rôle** : Configuration de build et de routing pour Netlify
+- Définit la commande de build (`npm run build`) et le dossier publié (`dist`)
+- Gère le routing React (SPA) via une redirection vers `index.html`
 
-⚠️ **Critique** : Sans ce fichier, le site ne fonctionnera pas sur Hostinger
+⚠️ **Critique** : Sans ce fichier, les routes autres que `/` renverront une 404 sur Netlify
 
 ### 3. `supabase/config.toml`
 **Rôle** : Configuration du projet Supabase
@@ -156,21 +154,13 @@ Stockés dans Supabase (Project Settings → Edge Functions → Secrets) :
 
 ## 🚀 Workflow de Déploiement
 
-### 1. Développement dans Lovable
-- Modifications du code dans l'éditeur Lovable
-- Synchronisation automatique vers GitHub
+### 1. Développement local
+- Modifications du code en local (`npm run dev`)
+- Commit + push sur une branche, PR vers `main`
 
-### 2. Build automatique (GitHub Actions)
-- À chaque push, GitHub Actions compile le projet
-- Génère un fichier `dist-package.zip` téléchargeable
-- Workflow défini dans `.github/workflows/build.yml`
-
-### 3. Déploiement sur Hostinger
-- Télécharger `dist-package.zip` depuis GitHub Actions
-- Se connecter à hPanel Hostinger
-- Supprimer le contenu de `public_html/`
-- Uploader et extraire le zip dans `public_html/`
-- Vérifier que `.htaccess` est présent
+### 2. CI/CD
+- GitHub Actions (`.github/workflows/build.yml`) : build + lint sur chaque push/PR (garde-fou), migrations Supabase sur push vers `main` si `supabase/migrations/` a changé
+- Netlify : déploiement automatique du frontend dès qu'un commit atterrit sur `main` (intégration Git native, indépendante de GitHub Actions)
 
 📖 **Détails complets** : Voir `DEPLOYMENT.md`
 
@@ -179,7 +169,7 @@ Stockés dans Supabase (Project Settings → Edge Functions → Secrets) :
 ## 🛠️ Maintenance Courante
 
 ### Accéder à l'interface admin
-1. Aller sur `https://votre-domaine.com/auth`
+1. Aller sur `https://www.djanselme.com/auth`
 2. Se connecter avec le compte admin
 3. Accéder au dashboard admin
 
@@ -216,11 +206,11 @@ VALUES ('USER_ID_FROM_AUTH_USERS', 'admin');
 
 ## 🔍 Dépannage
 
-### Le site affiche une page blanche
+### Le site affiche une page blanche ou une 404 sur une route
 ✅ **Vérifier** :
-- `.htaccess` est présent dans `public_html/`
-- Les fichiers sont extraits directement dans `public_html/` (pas dans un sous-dossier)
-- Le certificat SSL est activé dans hPanel
+- `netlify.toml` contient bien la règle de redirection SPA
+- Les logs de build dans le dashboard Netlify (Deploys → dernier déploiement)
+- Le certificat SSL est actif (Site settings → Domain management)
 
 ### Les mix ne se chargent pas
 ✅ **Vérifier** :
@@ -292,25 +282,21 @@ URL : `https://supabase.com/dashboard/project/mcbdsmtxzyyeitjagmjb`
 - `ContactSection.tsx` : Contact
 
 ### Changer le logo ou les images
-1. Remplacer dans `src/assets/` ou `public/lovable-uploads/`
+1. Remplacer dans `src/assets/` ou `public/uploads/`
 2. Mettre à jour les imports dans les composants
 
 ---
 
 ## 🆘 Support et Ressources
 
-### Documentation Lovable
-- [Guide Lovable](https://docs.lovable.dev/)
-- [Lovable Cloud Features](https://docs.lovable.dev/features/cloud)
-
 ### Documentation Supabase
 - [Supabase Docs](https://supabase.com/docs)
 - [Row Level Security](https://supabase.com/docs/guides/auth/row-level-security)
 - [Storage Guide](https://supabase.com/docs/guides/storage)
 
-### Documentation Hostinger
-- [hPanel Guide](https://support.hostinger.com/en/collections/1559819-cpanel)
-- [.htaccess Guide](https://support.hostinger.com/en/articles/1583221-how-to-edit-htaccess)
+### Documentation Netlify
+- [Netlify Docs](https://docs.netlify.com/)
+- [Configuration des domaines personnalisés](https://docs.netlify.com/domains-https/custom-domains/)
 
 ### Technologies utilisées
 - **React 18** : Framework frontend
@@ -326,8 +312,7 @@ URL : `https://supabase.com/dashboard/project/mcbdsmtxzyyeitjagmjb`
 ## 📞 Contact Technique
 
 Pour toute question technique sur le code ou l'architecture :
-- **Éditeur Lovable** : https://lovable.dev/projects/4041f5e9-5397-4de9-9cf9-088a876f94cb
-- **Repository GitHub** : [Votre repo GitHub]
+- **Repository GitHub** : https://github.com/mabolacha/dj-anselme
 - **Projet Supabase** : mcbdsmtxzyyeitjagmjb
 
 ---
